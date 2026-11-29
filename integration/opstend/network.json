@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "v0alpha1",
+  "consumer": "opstend",
+  "status": "proposed",
+  "opstendMode": "connected",
+  "groups": {
+    "opstend-nodes": "OpsTend nodes in the home network, reached by their LAN addresses",
+    "opstend-external": "OpsTend hosts outside the home network"
+  },
+  "policies": [
+    {"from": "opstend-nodes", "to": "opstend-external", "protocol": "tcp", "ports": [22], "purpose": "install OpsTend once (the SSH port you enter when adding the host)", "when": "onboarding"},
+    {"from": "opstend-external", "to": "opstend-nodes", "protocol": "tcp", "ports": [8443], "purpose": "enroll with a one-time connection code"},
+    {"from": "opstend-external", "to": "opstend-nodes", "protocol": "tcp", "ports": [47471], "purpose": "cluster traffic over mutual TLS"},
+    {"from": "opstend-nodes", "to": "opstend-external", "protocol": "tcp", "ports": [47471], "purpose": "cluster traffic over mutual TLS"}
+  ],
+  "homeNetworkAccess": "only the listed ports on the OpsTend node addresses; no route to the rest of the network"
+}
