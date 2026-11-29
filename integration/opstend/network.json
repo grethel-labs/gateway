@@ -13,5 +13,6 @@
     {"from": "opstend-external", "to": "opstend-nodes", "protocol": "tcp", "ports": [47471], "purpose": "cluster traffic over mutual TLS"},
     {"from": "opstend-nodes", "to": "opstend-external", "protocol": "tcp", "ports": [47471], "purpose": "cluster traffic over mutual TLS"}
   ],
-  "homeNetworkAccess": "only the listed ports on the OpsTend node addresses; no route to the rest of the network"
+  "homeNetworkAccess": "only the listed ports on the OpsTend node addresses; no route to the rest of the network",
+  "outsideTheVpn": ["OpsTend releases", "container images", "operating system packages", "DNS", "time"]
 }
