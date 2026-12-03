@@ -3,5 +3,5 @@ name: gateway
 status: scaffold
 capabilities:
   implemented: [validate, status]
-  planned: [plan, apply, health, backup, restore, upgrade, destroy]
-dependencies: [identity, edge, workstation]
+  not_implemented: [plan, apply, health, backup, restore, upgrade, destroy]
+dependencies: [identity, workstation]
