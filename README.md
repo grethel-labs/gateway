@@ -5,21 +5,21 @@
 
 # gateway
 
-Deploys secure remote access with NetBird and a separate WireGuard infrastructure tunnel. Provides authenticated device access, constrained network policies, and a path to local services.
+This repository is the place for the configuration, the [OpsTend](https://github.com/grethel-labs/opstend) adapter and the tests for running NetBird (WireGuard) as the remote-access service of a fleet. Today it contains a scaffold (a service contract and a validator for an example configuration) and the [network contract](integration/opstend/README.md) for an OpsTend host that is connected through a VPN OpsTend does not manage.
 
-[Architecture](docs/architecture.md) · [Quickstart](#quickstart) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md)
+[Quickstart](#quickstart) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md)
 
-**Status: initial scaffold.** No deployment or operational service is implemented or tested.
+**Status: initial scaffold.** Nothing is deployed by this repository. No service and no OpsTend adapter is implemented or tested.
 
 ## Purpose and boundaries
 
-NetBird Management, Signal and Relay are planned on the VPS with authentik OIDC. A separate static WireGuard tunnel is initiated by the local connector independently of user login; its private proxy exposes declared web services only, never general home-network routing.
+Remote access here means authenticated access for people and devices to declared hosts and ports, not a general route into a local network. The network contract lists the traffic an external OpsTend host needs through such a VPN; it has not been tested against a NetBird deployment. No upstream software is bundled or pinned here.
 
-See the [target architecture](docs/architecture.md). Planned upstream projects: NetBird, WireGuard, authentik. Upstream selections and versions are not bundled or pinned here.
+## What exists
 
-## Capabilities and targets
+`./bin/service` implements `validate` and `status` for the example configuration. `plan`, `apply`, `health`, `backup`, `restore`, `upgrade` and `destroy` answer `not_implemented` (exit code 3). No deployment target is supported or tested.
 
-Implemented: local example validation and scaffold checks only. Planned: NetBird access policies, a constrained connector and a separate infrastructure tunnel. No deployment target is currently supported or tested. Planned targets: Linux VPS and local Linux connector VM.
+`integration/opstend/network.json` lists the connections of the network contract; `tests/test_opstend_contract.py` fails when the list allows anything else.
 
 ## Quickstart
 
@@ -39,9 +39,9 @@ Secret values must be resolved from protected references at runtime, never store
 
 ## Documentation and related projects
 
-[Architecture source and export](docs/architecture.md) · [Branding](docs/branding.md) · [Operations](docs/operations/README.md) · [Service contract](docs/contract.md) · [OpsTend integration](integration/opstend/README.md)
+[Service contract](docs/contract.md) · [Deployment](deploy/README.md) · [Operations](docs/operations/README.md) · [OpsTend integration](integration/opstend/README.md) · [Branding](docs/branding.md)
 
-Related: [identity](https://github.com/grethel-labs/identity) · [edge](https://github.com/grethel-labs/edge) · [workstation](https://github.com/grethel-labs/workstation) · [OpsTend](https://github.com/grethel-labs/opstend). Their future integration is not implemented here.
+Related: [identity](https://github.com/grethel-labs/identity) · [workstation](https://github.com/grethel-labs/workstation) · [OpsTend](https://github.com/grethel-labs/opstend). No integration with them is implemented here.
 
 ## Development and license
 

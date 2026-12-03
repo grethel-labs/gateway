@@ -27,8 +27,8 @@ OpsTend nodes are addressed by their **home network addresses**. So the external
 to reach those addresses, not NetBird addresses of the nodes:
 
 - Declare each OpsTend node as a single-host **resource** (`/32`) of a NetBird network with
-  a routing peer at home. Do not add the whole home subnet: this keeps the rule that the
-  gateway is not a general router into the network.
+  a routing peer at home. Do not add the whole home subnet: the VPN should not become a
+  general router into the network.
 - Allow only the ports in `network.json` from the group `opstend-external` to those
   resources.
 - The reverse direction needs a way from the nodes to the external host's NetBird address:
@@ -37,8 +37,8 @@ to reach those addresses, not NetBird addresses of the nodes:
 
 ## What not to use for this
 
-The planned static WireGuard **infrastructure tunnel** between connector and VPS publishes
-declared web services only. It should not carry OpsTend cluster traffic.
+A tunnel that only publishes declared web services, such as a WireGuard tunnel between a
+public server and a reverse proxy at home, should not carry OpsTend cluster traffic.
 
 OpsTend can also run a WireGuard service of its own for external hosts. There, its hub
 firewall limits an external host to exactly these two ports on OpsTend nodes unless a
