@@ -1,29 +1,77 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/logo-dark.svg">
+    <img src="assets/brand/logo-light.svg" alt="gateway by Grethel Labs" width="300">
+  </picture>
+</p>
+
+<p align="center"><b>Remote access for a fleet run by OpsTend, with NetBird (WireGuard).</b></p>
+
+Remote access here means authenticated access for people and devices to declared hosts
+and ports – not a general route into a local network. Today this repository holds the
+**network contract** for an OpsTend host that reaches home through a NetBird VPN, and a
+scaffold of the service contract.
+
+**Status: scaffold.** Nothing is deployed by this repository. No service and no OpsTend
+adapter exist. The network contract has not been tested against a NetBird deployment.
+
+[Network contract](integration/opstend/README.md) · [Service contract](docs/contract.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md)
+
+## The network contract
+
+OpsTend can manage a host outside the home network that is already in a VPN of yours
+(**External host → It is already connected**, `vpn.type: connected`). OpsTend changes
+nothing in that VPN. [`network.json`](integration/opstend/network.json) lists the only
+traffic this needs through the VPN:
+
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/brand/logo-dark.svg">
-  <img src="assets/brand/logo-light.svg" alt="Proposed gateway logo" width="180">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/network-contract-dark.svg">
+  <img src="docs/diagrams/network-contract-light.svg" alt="The external host reaches the OpsTend nodes at home through a NetBird routing peer on 8443 and 47471; the nodes reach it on 22 once and on 47471; nothing else at home is routed">
 </picture>
 
-# gateway
+| From | To | Port | Purpose |
+| --- | --- | --- | --- |
+| `opstend-nodes` | `opstend-external` | 22/tcp | install OpsTend once (only while adding the host) |
+| `opstend-external` | `opstend-nodes` | 8443/tcp | enroll with a one-time connection code |
+| `opstend-external` | `opstend-nodes` | 47471/tcp | cluster traffic over mutual TLS |
+| `opstend-nodes` | `opstend-external` | 47471/tcp | cluster traffic over mutual TLS |
 
-This repository is the place for the configuration, the [OpsTend](https://github.com/grethel-labs/opstend) adapter and the tests for running NetBird (WireGuard) as the remote-access service of a fleet. Today it contains a scaffold (a service contract and a validator for an example configuration) and the [network contract](integration/opstend/README.md) for an OpsTend host that is connected through a VPN OpsTend does not manage.
+The external host keeps its own internet connection for OpsTend releases, container
+images, operating system packages, DNS and time; these rules neither grant nor limit it.
 
-[Quickstart](#quickstart) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md)
+## How a host joins
 
-**Status: initial scaffold.** Nothing is deployed by this repository. No service and no OpsTend adapter is implemented or tested.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/join-dark.svg">
+  <img src="docs/diagrams/join-light.svg" alt="OpsTend checks both directions, installs over SSH once, the host enrolls on 8443 and then speaks mutual TLS on 47471">
+</picture>
 
-## Purpose and boundaries
+Before the host joins, OpsTend checks both directions and says which one does not work.
+The cluster port from home to the new host cannot be checked then, because nothing
+listens there yet. Details: [integration/opstend/README.md](integration/opstend/README.md).
 
-Remote access here means authenticated access for people and devices to declared hosts and ports, not a general route into a local network. The network contract lists the traffic an external OpsTend host needs through such a VPN; it has not been tested against a NetBird deployment. No upstream software is bundled or pinned here.
+## In NetBird
 
-## What exists
+- Declare each OpsTend node as a single-host **resource** (`/32`) of a NetBird network
+  with a routing peer at home – not the whole home subnet.
+- Allow only the ports above from the group `opstend-external` to those resources.
+- The way back needs a route from the nodes to the external host's NetBird address
+  through the routing peer.
+- Removing a host in OpsTend revokes its cluster certificate; remove it from
+  `opstend-external` too, because OpsTend does not change NetBird policies.
 
-`./bin/service` implements `validate` and `status` for the example configuration. `plan`, `apply`, `health`, `backup`, `restore`, `upgrade` and `destroy` answer `not_implemented` (exit code 3). No deployment target is supported or tested.
+## In an OpsTend fleet
 
-`integration/opstend/network.json` lists the connections of the network contract; `tests/test_opstend_contract.py` fails when the list allows anything else.
+OpsTend calls this the **Remote access (VPN)** slot. When OpsTend runs its own WireGuard
+service, that fills the slot; when external hosts are connected through a VPN you run,
+OpsTend reports exactly that. This repository has no adapter, so OpsTend does not install
+or manage NetBird from here.
 
-## Quickstart
+## Run it
 
-Requires Python 3.10 or later and a local checkout; no server, credentials, dependencies or network access are needed. From the repository root:
+**With OpsTend:** not possible; there is no adapter.
+
+**By hand** (Python 3.10+, no dependencies, no network access):
 
 ```sh
 ./bin/service validate --config examples/config.json --format json
@@ -31,20 +79,56 @@ Requires Python 3.10 or later and a local checkout; no server, credentials, depe
 python3 -m unittest discover -s tests
 ```
 
-The example configuration is [examples/config.json](examples/config.json); it contains no secrets. Validation checks the narrow example shape only and does not establish deployment readiness.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/service-contract-dark.svg">
+  <img src="docs/diagrams/service-contract-light.svg" alt="validate and status answer with exit code 0, every other operation with not_implemented and exit code 3, an invalid configuration with exit code 2">
+</picture>
 
-## Security model
+The only accepted configuration is the [example](examples/config.json)
+(`{"service": "gateway", "environment": "example"}`, described by
+[config/schema.json](config/schema.json)); it holds no secrets. Validation checks that
+shape and nothing about a deployment.
 
-Secret values must be resolved from protected references at runtime, never stored in Git, logs, cloud-init, images or IaC state. Publishing services requires explicit approval. No firewall or network policy is configured by this scaffold. See [security reporting](SECURITY.md).
+## Security
 
-## Documentation and related projects
+- The contract is a closed list: `tests/test_opstend_contract.py` fails if `network.json`
+  allows a connection beyond the four above, a policy without ports, or a group that is
+  not declared.
+- The contract makes only the OpsTend node addresses reachable through the VPN, not the
+  rest of the home network. Cluster traffic is mutual TLS; enrollment needs a one-time
+  code.
+- `bin/service` reads one local file, opens no connection and prints no configuration
+  content.
+- Rules for this repository ([AGENTS.md](AGENTS.md)): secrets only from protected
+  references at runtime, never in Git, logs, cloud-init, images or IaC state; no service
+  published without explicit approval.
 
-[Service contract](docs/contract.md) · [Deployment](deploy/README.md) · [Operations](docs/operations/README.md) · [OpsTend integration](integration/opstend/README.md) · [Branding](docs/branding.md)
+## Tests
 
-Related: [identity](https://github.com/grethel-labs/identity) · [workstation](https://github.com/grethel-labs/workstation) · [OpsTend](https://github.com/grethel-labs/opstend). No integration with them is implemented here.
+| Check | What it proves |
+| --- | --- |
+| `tests/test_opstend_contract.py` | the network contract allows exactly the listed connections |
+| `tests/test_scaffold.py` | the service contract and its exit codes |
+| `tests/test_diagrams.py` | the diagrams match their sources |
 
-## Development and license
+CI runs `python3 -m unittest discover -s tests` on every push and pull request.
 
-Follow [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md). Own project code is [Apache-2.0](LICENSE), a [new project decision](docs/adr/0001-license.md); upstream licenses and brand rights remain separate.
+## Diagrams
 
-> **AI assistance notice:** this initial scaffold was created with substantial AI assistance. Review it before relying on it; it is not production-ready.
+PlantUML in [`docs/diagrams/`](docs/diagrams/), drawn with
+[excaliplant](https://github.com/grethel-labs/excaliplant) in the Grethel Labs light and
+dark themes. After changing a source, run `scripts/render-diagrams.sh` (Node.js 20+) and
+commit the result.
+
+## Related
+
+[identity](https://github.com/grethel-labs/identity) · [workstation](https://github.com/grethel-labs/workstation) · [OpsTend](https://github.com/grethel-labs/opstend). No integration with them is implemented here.
+
+## License
+
+Own code: [Apache-2.0](LICENSE) ([decision](docs/adr/0001-license.md)). No upstream
+software is bundled or pinned; upstream licences and brand rights stay separate. Logo:
+[docs/branding.md](docs/branding.md).
+
+> **AI assistance notice:** created with substantial AI assistance. Review it before
+> relying on it; it is not production-ready.

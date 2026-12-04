@@ -1,0 +1,13 @@
+@startuml
+package "Home network" as home {
+  node "OpsTend nodes\nreached by their LAN addresses\n(group opstend-nodes)" as nodes
+  node "NetBird routing peer\nnodes declared as /32 resources" as peer
+  rectangle "the rest of the network\nno route" as rest #line.dashed
+}
+node "External OpsTend host\nNetBird peer\n(group opstend-external)" as ext
+cloud "Internet, outside the VPN\nOpsTend releases · container images\nOS packages · DNS · time" as net
+ext --> peer : NetBird
+peer --> nodes : 8443/tcp enroll (one-time code)\n47471/tcp cluster, mutual TLS
+nodes --> ext : 22/tcp install, once\n47471/tcp cluster, mutual TLS\n(through a route to the routing peer)
+ext ..> net : its own internet connection
+@enduml
