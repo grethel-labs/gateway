@@ -1,0 +1,12 @@
+@startuml
+actor "Person" as person
+participant "OpsTend\n(home node)" as home
+participant "External host\n(already in the VPN)" as ext
+person -> home : External host → It is already connected\n(vpn.type: connected) + the host's VPN address
+home -> ext : does the SSH port answer?
+ext -> home : do 47471 and 8443 of every home node answer?
+note over home, ext : OpsTend says which direction does not work.\nIt changes nothing in the VPN.
+home -> ext : install OpsTend (SSH, once)
+ext -> home : enroll with a one-time connection code (8443)
+home <-> ext : cluster traffic over mutual TLS (47471)
+@enduml
